@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Koszyk · PR #482</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <span class="logo">Sklep Elfa</span>
+    <span class="step">Koszyk → <b>Płatność</b></span>
+  </header>
+  <main>
+    <section class="items">
+      <h1>Twój koszyk</h1>
+      <ul id="items"></ul>
+    </section>
+    <section class="summary">
+      <label for="code">Kod rabatowy</label>
+      <div class="code-row">
+        <input id="code" name="code" placeholder="np. WINTER10" autocomplete="off">
+        <button id="apply" type="button">Zastosuj</button>
+      </div>
+      <p id="msg" class="msg" role="status"></p>
+      <dl>
+        <div><dt>Wartość</dt><dd id="subtotal"></dd></div>
+        <div id="discount-row" hidden><dt>Rabat <span id="code-name"></span></dt><dd id="discount"></dd></div>
+        <div class="total"><dt>Do zapłaty</dt><dd id="total"></dd></div>
+      </dl>
+      <button id="pay" type="button" class="pay">Zapłać</button>
+      <p id="paid" class="paid" role="status" hidden></p>
+    </section>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

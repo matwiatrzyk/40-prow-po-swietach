@@ -1,0 +1,19 @@
+{
+  "name": "pr-482",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:agenta": "TESTY=agenta vitest run",
+    "mutate": "stryker run",
+    "mutate:agenta": "TESTY=agenta stryker run",
+    "ui": "vite ui --port 5182 --strictPort"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "vite": "^8.0.0"
+  }
+}

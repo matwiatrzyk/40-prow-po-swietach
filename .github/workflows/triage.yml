@@ -1,0 +1,69 @@
+# Reguła triage'u: etykieta kategorii po ścieżkach plików (.github/triage-rules.json).
+# Kategoria „zrób i nie mów” (docs, bumpy patch/minor od bota zależności) włącza auto-merge po zielonym CI.
+# Wymaga: Settings → General → „Allow auto-merge” i ochrony gałęzi main z wymaganymi checkami.
+# Auto-merge nie omija wymaganych recenzji: jeśli main wymaga akceptacji dla każdego PR-a, oprzyj ją na CODEOWNERS.
+name: Triage
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}  # reguły z main, nie z PR-a
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Metadane bumpa od Dependabota
+        id: deps
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        uses: dependabot/fetch-metadata@v2
+      - name: Lista zmienionych plików
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            --jq '.[].filename' > "$RUNNER_TEMP/changed-files.txt"
+      - name: Kategoria
+        id: cat
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          UPDATE_TYPE: ${{ steps.deps.outputs.update-type }}
+        run: |
+          node scripts/triage.mjs "$RUNNER_TEMP/changed-files.txt" | tee "$RUNNER_TEMP/triage.txt"
+          { echo '### Triage'; echo '```'; cat "$RUNNER_TEMP/triage.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Etykieta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          LABEL: ${{ steps.cat.outputs.label }}
+        run: |
+          # usuń stare etykiety triage'u, dodaj aktualną
+          for old in $(gh pr view "$PR" --json labels --jq '.labels[].name | select(startswith("triage: ")) | @base64'); do
+            name=$(echo "$old" | base64 -d)
+            [ "$name" != "$LABEL" ] && gh pr edit "$PR" --remove-label "$name"
+          done
+          gh label create "$LABEL" --color ededed --force >/dev/null
+          gh pr edit "$PR" --add-label "$LABEL"
+      - name: Auto-merge dla „zrób i nie mów”
+        if: steps.cat.outputs.auto_merge == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          # Bez ochrony gałęzi „--auto” merguje od razu, nie czekając na checki. Wtedy nie włączamy auto-merge'u.
+          if [ "$(gh api "repos/${{ github.repository }}/branches/$BASE" --jq .protected)" != "true" ]; then
+            echo "::warning::Gałąź $BASE nie ma ochrony z wymaganymi checkami. Auto-merge pominięty."
+            exit 0
+          fi
+          gh pr merge --auto --squash "${{ github.event.pull_request.html_url }}"

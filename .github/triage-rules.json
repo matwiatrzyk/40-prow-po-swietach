@@ -1,0 +1,19 @@
+{
+  "_opis": "Reguła ścieżek. Każdy plik dostaje kategorię pierwszej pasującej reguły, PR dostaje najwyższą kategorię ze wszystkich plików. Plik, którego żadna reguła nie zna, czyta człowiek. Dopasuj ścieżki do swojego repo.",
+  "categories": [
+    { "id": "zrob-i-nie-mow", "label": "triage: zrób i nie mów", "level": 0, "autoMerge": true },
+    { "id": "zrob-i-pokaz", "label": "triage: zrób i pokaż", "level": 1 },
+    { "id": "czyta-czlowiek", "label": "triage: czyta człowiek", "level": 2 },
+    { "id": "zapytaj", "label": "triage: zapytaj, zanim zrobisz", "level": 3 },
+    { "id": "sprawdzamy-razem", "label": "triage: sprawdzamy razem", "level": 4 }
+  ],
+  "default": "czyta-czlowiek",
+  "rules": [
+    { "category": "sprawdzamy-razem", "paths": ["src/payments/**", "src/auth/**", "src/money/**", ".github/**", "CODEOWNERS", "AGENTS.md", "CLAUDE.md", ".claude/**"] },
+    { "category": "zapytaj", "paths": ["migrations/**", "**/migrations/**"] },
+    { "category": "zrob-i-nie-mow", "paths": ["package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"], "onlyAuthors": ["dependabot[bot]", "renovate[bot]"], "onlyUpdateTypes": ["version-update:semver-patch", "version-update:semver-minor"] },
+    { "category": "zapytaj", "paths": ["package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"] },
+    { "category": "zrob-i-pokaz", "paths": ["src/ui/**"] },
+    { "category": "zrob-i-nie-mow", "paths": ["docs/**", "**/*.md"] }
+  ]
+}

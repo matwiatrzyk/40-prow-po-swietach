@@ -1,0 +1,17 @@
+{
+  "testRunner": "vitest",
+  "reporters": [
+    "clear-text",
+    "progress",
+    "json"
+  ],
+  "coverageAnalysis": "perTest",
+  "thresholds": {
+    "high": 80,
+    "low": 70,
+    "break": null
+  },
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  }
+}

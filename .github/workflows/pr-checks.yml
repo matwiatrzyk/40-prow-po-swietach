@@ -1,0 +1,53 @@
+# Checki opisu PR-a. Działają dla każdego PR-a: od agenta, z MCP, od człowieka.
+# 1) opis-pr: są wszystkie sekcje szablonu, żadna nie jest pusta, jest linijka „Zakres:”.
+# 2) zakres-pr: każdy zmieniony plik spoza „Zakres:” jest wymieniony w „Odstępstwach i decyzjach”.
+# Oba sprawdzają formę, nie prawdę. Ustaw je jako wymagane w ochronie gałęzi main.
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  opis-pr:
+    name: opis PR wg szablonu
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}  # skrypty z main: PR nie podmieni sobie checku
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sprawdź sekcje opisu
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-pr-description.mjs
+
+  zakres-pr:
+    name: pliki spoza zakresu
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pobierz listę zmienionych plików
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            --jq '.[].filename' > "$RUNNER_TEMP/changed-files.txt"
+          cat "$RUNNER_TEMP/changed-files.txt"
+      - name: Porównaj z „Zakres:” i „Odstępstwami”
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-pr-scope.mjs "" "$RUNNER_TEMP/changed-files.txt"

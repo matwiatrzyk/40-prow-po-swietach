@@ -1,0 +1,19 @@
+# Przykład CODEOWNERS dla reguły triage'u. Skopiuj jako .github/CODEOWNERS i podmień zespoły.
+# W ochronie gałęzi main włącz „Require review from Code Owners”: wtedy akceptacja człowieka
+# jest wymagana tylko tam, gdzie ma znaczenie, a docs i bumpy od bota mogą wjechać przez auto-merge.
+# Akceptacja agenta nigdy nie liczy się jako akceptacja człowieka.
+
+# Sprawdzamy razem: płatności, logowanie, pieniądze
+/src/payments/   @twoja-org/platnosci
+/src/auth/       @twoja-org/bezpieczenstwo
+/src/money/      @twoja-org/platnosci
+
+# Zapytaj, zanim zrobisz: migracje i zależności
+/migrations/     @twoja-org/architektura
+/package.json    @twoja-org/architektura
+
+# Bezpieczniki: zmiany w samych regułach zawsze czyta człowiek. CODEOWNERS chroni też sam siebie.
+/.github/        @twoja-org/platforma
+/AGENTS.md       @twoja-org/platforma
+/CLAUDE.md       @twoja-org/platforma
+/.claude/        @twoja-org/platforma

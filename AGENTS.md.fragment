@@ -1,0 +1,8 @@
+## Pull requesty
+
+- Każdy PR opisuj według szablonu z `.github/pull_request_template.md`. Wypełnij wszystkie sekcje.
+- W linijce `Zakres:` wpisz ścieżki, których dotyczy zadanie (np. `src/cart/**`).
+- Każdą zmianę poza zakresem zadania wpisz w sekcji „Odstępstwa i decyzje”, z nazwą pliku albo katalogu. Nie pisz „drobne porządki” bez wskazania, gdzie.
+- Jeden PR, jedna odpowiedzialność. Zmianę, której nie da się zrobić małą, oddaj jako kilka mniejszych PR-ów (stos).
+- Przed zmianami w migracjach, zależnościach i architekturze zapytaj i poczekaj na akceptację planu.
+- Testy sprawdzają wartości, nie tylko to, że funkcja coś zwraca. Jeśli raport testów mutacyjnych pokazuje ocalałe mutanty w zmienionym kodzie, dopisz asercje, które je zabiją.

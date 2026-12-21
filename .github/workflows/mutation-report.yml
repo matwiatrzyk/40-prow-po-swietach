@@ -1,0 +1,66 @@
+# Testy mutacyjne (StrykerJS) tylko na plikach zmienionych w PR-ze. Na start jako raport: nie blokuje PR-a.
+# Próg ustaw po kilku tygodniach wyników (stryker.config.json → thresholds.break) i usuń continue-on-error.
+# W tym repo projekt leży w examples/pr-482. U siebie ustaw PROJECT_DIR na katalog projektu (np. "."),
+# SRC_GLOB i TEST_GLOB na swoje ścieżki. Nie ma filtra `paths`: workflow sam wylicza zmienione pliki
+# i kończy się bez Strykera, gdy w PR-ze nie ma zmian w kodzie.
+name: Mutation report
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_DIR: examples/pr-482
+  SRC_GLOB: 'src/**/*.ts'
+  TEST_GLOB: '**/*.test.ts'
+
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # potrzebna gałąź bazowa do git diff
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ env.PROJECT_DIR }}/package-lock.json
+      - name: Zmienione pliki kodu
+        id: files
+        run: |
+          cd "$PROJECT_DIR"
+          base="origin/${{ github.base_ref }}"
+          # trzy kropki: porównanie z miejscem rozgałęzienia; filtr d pomija usunięte pliki
+          git diff --name-only --relative --diff-filter=d "$base...HEAD" -- "$SRC_GLOB" ":!$TEST_GLOB" > "$RUNNER_TEMP/mutate.txt"
+          cat "$RUNNER_TEMP/mutate.txt"
+          echo "list=$(paste -sd, - < "$RUNNER_TEMP/mutate.txt")" >> "$GITHUB_OUTPUT"
+      - name: Cache trybu przyrostowego
+        if: steps.files.outputs.list != ''
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PROJECT_DIR }}/reports/stryker-incremental.json
+          key: stryker-${{ github.head_ref }}-${{ github.sha }}
+          restore-keys: |
+            stryker-${{ github.head_ref }}-
+            stryker-
+      - name: Stryker
+        if: steps.files.outputs.list != ''
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          npm ci
+          npx stryker run --incremental --mutate "${{ steps.files.outputs.list }}" | tee "$RUNNER_TEMP/stryker.txt"
+      - name: Podsumowanie
+        if: always() && steps.files.outputs.list != ''
+        run: |
+          {
+            echo '### Testy mutacyjne (raport, nie blokuje)'
+            echo 'Pliki: `${{ steps.files.outputs.list }}`'
+            echo '```'
+            sed -n '/% Mutation score/,/^-*|-*$/p;/^All files/p;/^ *[A-Za-z].*\.ts *|/p' "$RUNNER_TEMP/stryker.txt" | sed 's/\x1b\[[0-9;]*m//g' | sort -u
+            echo '```'
+            echo 'Ocalałe mutanty są w logu joba. Każdy to podpowiedź, jakiej asercji brakuje.'
+          } >> "$GITHUB_STEP_SUMMARY"
